@@ -41,26 +41,6 @@ vite.config.js    Vite + PWA plugin configuration (manifest, caching strategy)
 firestore.rules   Sample security rules
 .env.example      Environment variable template
 ```
-
----
-
-## Offline behavior
-
-- **Service worker** (via `vite-plugin-pwa`) precaches the app shell and runtime-caches OpenStreetMap tiles, OpenWeather responses, and Firestore reads.
-- **IndexedDB** (`src/services/indexeddb.js`) stores saved places, a weather cache, search history, and favorites, so the Saved Places page and previously viewed weather work with zero network.
-- When the browser goes offline, `OfflineBanner` shows a persistent notice, and any navigation that can't be served from the cache falls back to `public/offline.html`.
-
----
-
-## Accessibility & performance notes
-
-- Focus outlines are preserved (`:focus-visible`) and interactive elements have `aria-label`s.
-- Images use `loading="lazy"`.
-- Routes are simple enough for React Router's default code-splitting-friendly structure; for a larger app, convert `App.jsx` route elements to `React.lazy()` imports.
-- Run `npm run build && npx serve dist` and audit with Lighthouse to check Performance/Accessibility/Best Practices/PWA scores once you've swapped in your own Firebase data and real icons — icon quality and real network content affect these scores significantly.
-
----
-
 ## License
 
 Sample/demo project — adapt freely for your own use.
