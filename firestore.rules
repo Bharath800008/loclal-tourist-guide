@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// Sample Firestore security rules for Local Tourist Guide.
+// Adjust to your exact data model and admin-detection strategy before
+// going to production (e.g. a custom `role` claim or an Admins collection).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/Admins/$(request.auth.uid));
+    }
+
+    // Public read-only content, admin-only writes.
+    match /TouristPlaces/{placeId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /Categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /Events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Reviews: anyone can read; only the author can edit/delete their own,
+    // any signed-in user can create one, admins can moderate.
+    match /Reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // Favorites: users can only read/write their own favorites (docId: `${userId}_${placeId}`).
+    match /Favorites/{favId} {
+      allow read, write: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+    }
+
+    // Users: a user can read/write only their own profile document; admins can read all.
+    match /Users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId);
+    }
+
+    // Notifications: read-only for the target user, written by backend/admin only.
+    match /Notifications/{notifId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if isAdmin();
+    }
+
+    // Weather cache: read-only, populated by a scheduled Cloud Function.
+    match /WeatherCache/{cacheId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
